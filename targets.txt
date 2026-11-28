@@ -1,0 +1,2 @@
+# nom | adresse | texte attendu dans la réponse (optionnel)
+Backend Alterrego (Mac mini) | https://api.apps.alterrego.com/health | "status":"ok"

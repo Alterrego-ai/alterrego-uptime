@@ -1,0 +1,40 @@
+name: Surveillance
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"      # toutes les 5 min (GitHub peut retarder de quelques minutes)
+    - cron: "17 6 1 * *"       # 1er du mois : maintien en vie (voir l'étape keepalive)
+  workflow_dispatch:
+    inputs:
+      simulate_down:
+        description: "Simuler une panne (test des mails)"
+        type: boolean
+        default: false
+
+permissions:
+  issues: write
+  actions: write
+  contents: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Vérifier les cibles
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIMULATE_DOWN: ${{ inputs.simulate_down && '1' || '0' }}
+        run: bash scripts/check.sh
+      # GitHub désactive les tâches programmées d'un dépôt public après 60 jours sans activité.
+      # Réactiver le workflow chaque mois remet ce compteur à zéro.
+      - name: Maintien en vie (mensuel)
+        if: github.event.schedule == '17 6 1 * *'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/uptime.yml/enable"
